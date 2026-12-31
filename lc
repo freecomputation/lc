@@ -1,0 +1,25 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+set -eu
+usage() {
+    echo 'usage: lc list | lc run PROGRAM [ARG ...]' >&2
+    exit 64
+}
+case ${1-} in
+list) [ "$#" -eq 1 ] || usage; set -- @list ;;
+run) shift; [ "$#" -gt 0 ] && [ "$#" -le 64 ] || usage ;;
+-h|--help) echo 'usage: lc list | lc run PROGRAM [ARG ...]'; exit 0 ;;
+*) usage ;;
+esac
+# Encode argv as NUL-terminated byte strings. SSH forwards stdin untouched.
+LC_ALL=C
+export LC_ALL
+payload=$(printf '%s\000' "$@" | od -An -v -tx1 | tr -d '[:space:]')
+case "$payload" in ''|*[!0-9a-f]*) exit 65 ;; esac
+if [ "${#payload}" -gt 8192 ]; then
+    echo 'lc: arguments exceed 4096 bytes' >&2
+    exit 65
+fi
+exec ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes \
+    -o ClearAllForwardings=yes -o ForwardAgent=no -o ForwardX11=no \
+    -o ConnectTimeout=10 lc-linux LC1 "$payload"
