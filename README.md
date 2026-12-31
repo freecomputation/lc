@@ -60,7 +60,7 @@ Host lc-linux
     IdentitiesOnly yes
 ```
 
-Run `sh tests/smoke.sh` on the BSD client to check the connection, Linux identity, line counting, binary transfer, literal arguments, fixed-string matching and error handling. The test creates a temporary directory and removes it on exit.
+Run `make smoke` (or `sh tests/smoke.sh`) on the BSD client to check the connection, Linux identity, line counting, binary transfer, literal arguments, fixed-string matching and error handling. The test creates a temporary directory and removes it on exit.
 
 ## Transport
 
@@ -70,4 +70,4 @@ The Linux helper validates the complete request and calls execve with a fixed pa
 
 ## Development
 
-`make test` requires Linux, Python 3 and a non-root user. A test double replaces SSH for local tests. Use the separate smoke test for a real guest. The project is licensed under the [GNU Affero General Public License](LICENSE).
+`make test` requires Linux, Python 3 and a non-root user. Local tests use an SSH test double. When OpenSSH is installed, an additional test forces a connection failure without opening a socket and checks that no command runs locally. Use the separate smoke test for a real guest. The project is licensed under the [GNU Affero General Public License](LICENSE).

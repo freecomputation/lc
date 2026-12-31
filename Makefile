@@ -4,11 +4,17 @@ CFLAGS ?= -O2
 
 all: lc-guest
 
+.PHONY: all test smoke install-client install-guest clean
+
 lc-guest: lc-guest.c
 	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -o $@ lc-guest.c
 
 test: lc-guest
 	python3 tests/test.py
+
+# Exercise the installed client against the configured guest.
+smoke:
+	sh tests/smoke.sh
 
 install-client:
 	install -d $(DESTDIR)$(PREFIX)/bin

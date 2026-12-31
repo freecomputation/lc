@@ -2,6 +2,7 @@
 """Local client/helper contract tests. No network, VM, or key is required."""
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -34,6 +35,23 @@ exec "$HELPER"
     def client(self, *args, data=b''):
         return subprocess.run(['sh', ROOT / 'lc', *args], env=self.env, input=data,
                               capture_output=True, timeout=10)
+
+    @unittest.skipUnless(shutil.which('ssh'), 'OpenSSH client unavailable')
+    def test_transport_failure(self):
+        # Fail inside OpenSSH without resolving a host or opening a socket.
+        # A local echo fallback would print the marker and falsely return 0.
+        with tempfile.TemporaryDirectory() as tmp:
+            ssh = Path(tmp) / 'ssh'
+            ssh.write_text('#!/bin/sh\nexec "$OPENSSH" -F /dev/null '
+                           '-o ProxyCommand=false "$@"\n')
+            ssh.chmod(0o700)
+            env = dict(self.env, OPENSSH=shutil.which('ssh'),
+                       PATH=tmp + ':' + self.env['PATH'])
+            result = subprocess.run(['sh', ROOT / 'lc', 'run', 'echo', 'local-marker'],
+                                    input=b'', env=env, capture_output=True, timeout=10)
+            self.assertEqual(result.returncode, 255)
+            self.assertFalse(result.stdout)
+            self.assertTrue(result.stderr)
 
     def test_smoke(self):
         client = Path(self.tmp.name) / 'lc'
