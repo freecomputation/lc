@@ -22,3 +22,11 @@ test "$status" = 64
 test ! -s "$d/out"
 grep -q 'unsupported program' "$d/err"
 echo 'PASS exit status and stderr'
+test "$(printf 'axb\na.b\n' | lc run grep -F 'a.b')" = 'a.b'
+test "$(printf 'one\n-f\n' | lc run grep -F '-f')" = '-f'
+status=0
+lc run grep -F missing </dev/null >"$d/out" 2>"$d/err" || status=$?
+test "$status" = 1
+test ! -s "$d/out"
+test ! -s "$d/err"
+echo 'PASS fixed strings and no-match status'

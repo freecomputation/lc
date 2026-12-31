@@ -17,7 +17,16 @@ The last two commands should print `Linux` and `2`. This first prototype support
 | `cat` | Standard input only |
 | `wc` | No argument or one of `-l`, `-w`, `-c` |
 | `uname` | No argument or one of `-s`, `-m`, `-r` |
+| `grep` | `-F PATTERN` on standard input only |
 | `echo` | Literal argument vector interpreted by the guest's echo program |
+
+For example, filter a stream using a fixed string.
+
+```sh
+printf 'first.txt\nsecond.csv\n' | lc run grep -F '.txt'
+```
+
+This prints `first.txt`. A match returns 0 and no match returns 1. The helper passes the pattern through `-e` so a leading dash is part of the pattern. File arguments are rejected. Upgrade the Linux helper to add this command to an existing installation. The BSD client remains compatible.
 
 ## Set up a private test guest
 
@@ -51,7 +60,7 @@ Host lc-linux
     IdentitiesOnly yes
 ```
 
-Run `sh tests/smoke.sh` on the BSD client to check the connection, Linux identity, line counting, binary transfer, literal arguments and error handling. The test creates a temporary directory and removes it on exit.
+Run `sh tests/smoke.sh` on the BSD client to check the connection, Linux identity, line counting, binary transfer, literal arguments, fixed-string matching and error handling. The test creates a temporary directory and removes it on exit.
 
 ## Transport
 

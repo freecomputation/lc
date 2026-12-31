@@ -45,7 +45,17 @@ exec "$HELPER"
     def test_list(self):
         result = self.client('list')
         self.assertEqual(result.returncode, 0)
-        self.assertEqual(result.stdout.splitlines(), [b'cat', b'echo', b'uname', b'wc'])
+        self.assertEqual(result.stdout.splitlines(), [b'cat', b'echo', b'grep', b'uname', b'wc'])
+
+    def test_filter(self):
+        for pattern in ['a.b', '-f', '--help', '$(uname)', 'a b']:
+            line = (pattern + '\n').encode()
+            result = self.client('run', 'grep', '-F', pattern, data=b'axb\n' + line)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(result.stdout, line)
+            self.assertFalse(result.stderr)
+        result = self.client('run', 'grep', '-F', 'absent', data=b'word\n')
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (1, b'', b''))
 
     def test_args(self):
         for word in ['a\nb', 'a\tb', 'x y', '$(false)', '*', '☃', '']:
@@ -62,7 +72,8 @@ exec "$HELPER"
     def test_closed_catalog(self):
         for args in [[], ['run'], ['list', 'extra'], ['run', 'cat', '/tmp/file'],
                      ['run', 'wc', '--files0-from=-'], ['run', 'uname', '-a'],
-                     ['run', '/bin/sh'], ['run', 'sh', '-c', 'true']]:
+                     ['run', 'grep', '-F'], ['run', 'grep', '-f', 'file'],
+                     ['run', 'grep', '-F', 'text', 'file'], ['run', '/bin/sh'], ['run', 'sh', '-c', 'true']]:
             self.assertEqual(self.client(*args).returncode, 64)
 
     def test_malformed(self):

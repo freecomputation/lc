@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 #define _POSIX_C_SOURCE 200809L
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,7 +7,6 @@
 
 enum { MAX_ARGS = 64, MAX_HEADER = 4096 };
 static char header[MAX_HEADER];
-
 
 static void
 fail(int status, const char *message)
@@ -57,13 +55,20 @@ main(void)
     args[argc] = NULL;
 
     if (!strcmp(args[0], "@list") && argc == 1) {
-        puts("cat\necho\nuname\nwc");
+        puts("cat\necho\ngrep\nuname\nwc");
         return 0;
     }
     if (!strcmp(args[0], "cat") && argc == 1)
         path = "/bin/cat";
     else if (!strcmp(args[0], "echo"))
         path = "/bin/echo";
+    else if (!strcmp(args[0], "grep") && argc == 3 && !strcmp(args[1], "-F")) {
+        /* Always bind the pattern to -e, even when it begins with a dash. */
+        args[3] = args[2];
+        args[2] = "-e";
+        args[4] = NULL;
+        path = "/bin/grep";
+    }
     else if (!strcmp(args[0], "uname") && (argc == 1 ||
         (argc == 2 && (!strcmp(args[1], "-s") || !strcmp(args[1], "-m") ||
                        !strcmp(args[1], "-r")))))
