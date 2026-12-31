@@ -4,12 +4,16 @@ CFLAGS ?= -O2
 
 all: lc-guest
 
-.PHONY: all test smoke install-client install-guest clean
+.PHONY: all test test-client smoke install-client install-guest clean
 
 lc-guest: lc-guest.c
 	$(CC) $(CFLAGS) -std=c99 -Wall -Wextra -o $@ lc-guest.c
 
-test: lc-guest
+# Native, offline check. Does not build or contact a Linux guest.
+test-client:
+	sh tests/client.sh
+
+test: test-client lc-guest
 	python3 tests/test.py
 
 # Exercise the installed client against the configured guest.
