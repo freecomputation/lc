@@ -16,7 +16,7 @@ set -eu
 printf 'x' >>"$LC_TEST_DIR/calls"
 [ "$1" = -T ]
 shift
-for opt in BatchMode=yes StrictHostKeyChecking=yes ClearAllForwardings=yes ForwardAgent=no ForwardX11=no ConnectTimeout=10; do
+for opt in BatchMode=yes StrictHostKeyChecking=yes ClearAllForwardings=yes ForwardAgent=no ForwardX11=no ConnectTimeout=10 ServerAliveInterval=5 ServerAliveCountMax=3; do
     [ "$1" = -o ] && [ "$2" = "$opt" ] || exit 91
     shift 2
 done

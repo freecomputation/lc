@@ -22,4 +22,4 @@ if [ "${#payload}" -gt 8192 ]; then
 fi
 exec ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes \
     -o ClearAllForwardings=yes -o ForwardAgent=no -o ForwardX11=no \
-    -o ConnectTimeout=10 lc-linux LC1 "$payload"
+    -o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 lc-linux LC1 "$payload"
