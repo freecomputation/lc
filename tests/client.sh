@@ -22,8 +22,9 @@ for opt in BatchMode=yes StrictHostKeyChecking=yes ClearAllForwardings=yes Forwa
 done
 [ "$#" = 3 ] && [ "$1" = lc-linux ] && [ "$2" = LC1 ] || exit 92
 printf '%s' "$3" >"$LC_TEST_DIR/argv"
-if [ -f "$LC_TEST_DIR/interrupt" ]; then
-    dd bs=1 count=8 2>/dev/null
+if [ -f "$LC_TEST_DIR/failure" ]; then
+    if [ "$(cat "$LC_TEST_DIR/failure")" = partial ]; then dd bs=1 count=8 2>/dev/null; fi
+    echo 'fixture connection closed' >&2
     exit 255
 fi
 cat
@@ -54,20 +55,27 @@ reject 65 run "${long}a"
 [ "$(wc -c <"$tmp/argv")" -eq 8192 ]
 ./lc list </dev/null
 [ "$(cat "$tmp/argv")" = 406c69737400 ]
-./lc run t 'a b' '' '$*' "$(printf '\377')" </dev/null
-[ "$(cat "$tmp/argv")" = 74006120620000242a00ff00 ]
-# A partial result must never cause an implicit retry or poison a fresh stream.
+./lc run t 'a b' '' '-x' '$*' "$(printf '\377')" </dev/null
+[ "$(cat "$tmp/argv")" = 740061206200002d7800242a00ff00 ]
+[ "$(cat "$tmp/calls")" = xxxx ]
+# Keep diagnostics off stdout and never replay an interrupted request.
 printf 'abc\000\377xyz' >"$tmp/prefix"
 cat "$tmp/prefix" >"$tmp/input"
 dd if=/dev/zero bs=8192 count=128 >>"$tmp/input" 2>/dev/null
 cat "$tmp/prefix" >>"$tmp/input"
-: >"$tmp/interrupt"
-status=0
-./lc run cat <"$tmp/input" >"$tmp/out" || status=$?
-[ "$status" = 255 ]
-cmp "$tmp/prefix" "$tmp/out"
-rm "$tmp/interrupt"
-./lc run cat <"$tmp/input" >"$tmp/out"
+for mode in empty partial; do
+    : >"$tmp/calls"
+    echo "$mode" >"$tmp/failure"
+    status=0
+    ./lc run cat <"$tmp/input" >"$tmp/out" 2>"$tmp/err" || status=$?
+    [ "$status" = 255 ]
+    [ "$(cat "$tmp/calls")" = x ]
+    printf 'fixture connection closed\n' | cmp - "$tmp/err"
+    if [ "$mode" = empty ]; then [ ! -s "$tmp/out" ]; else cmp "$tmp/prefix" "$tmp/out"; fi
+done
+rm "$tmp/failure"
+./lc run cat <"$tmp/input" >"$tmp/out" 2>"$tmp/err"
 cmp "$tmp/input" "$tmp/out"
-[ "$(cat "$tmp/calls")" = xxxxxx ]
+[ ! -s "$tmp/err" ]
+[ "$(cat "$tmp/calls")" = xx ]
 echo 'lc offline client checks passed'
